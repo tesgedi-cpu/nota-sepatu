@@ -63,7 +63,7 @@
 <div class="row">
 <div><label>Nama Pelanggan *</label><input id="cName" list="custList" autocomplete="off"><datalist id="custList"></datalist></div>
 <div><label>No. WhatsApp</label><input id="cWa" type="tel" placeholder="08123456789"></div>
-</div></div>
+</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="bPick">📱 Pilih Kontak HP</button><button class="btn" id="bVcf">💾 Simpan Kontak HP (.vcf)</button></div></div>
 
 <div class="card"><div style="display:flex;justify-content:space-between"><h3>2. Sepatu & Layanan</h3><button class="btn p" id="addShoe">+ Sepatu</button></div>
 <div id="shoes"></div></div>
@@ -111,7 +111,7 @@
 <div class="row"><div><label>Nama Toko</label><input id="sName"></div><div><label>WA/Telp Toko</label><input id="sPhone"></div></div>
 <div style="margin-bottom:8px"><label>Alamat</label><input id="sAddr"></div>
 <div class="row"><div><label>Awalan Nota</label><input id="sPre" maxlength="6"></div><div><label>Estimasi (hari)</label><input type="number" id="sDays" min="1"></div>
-<div><label>Cetak</label><select id="sCopy"><option value="2">2 Rangkap</option><option value="1">1 Lembar</option></select></div><div><label>Metode Cetak</label><select id="sMode"><option value="dialog">Dialog Print</option><option value="rawbt">RawBT (Android)</option></select></div></div>
+<div><label>Cetak</label><select id="sCopy"><option value="2">2 Rangkap</option><option value="1">1 Lembar</option></select></div><div><label>Metode Cetak</label><select id="sMode"><option value="dialog">Dialog Print</option><option value="rawbt">RawBT (Android)</option></select></div><div><label>Awalan Kontak (.vcf)</label><input id="sVcf" placeholder="CS - "></div></div>
 <div><label>Catatan Kaki</label><textarea id="sFoot" rows="2"></textarea></div>
 <h3 style="margin-top:14px">Paket Layanan</h3><div id="svList"></div>
 <button class="btn p" id="addSv">+ Paket</button> <button class="btn s" id="saveSet">💾 Simpan Pengaturan</button>
@@ -221,7 +221,7 @@ return '<tr><td><b>'+esc(t.noNota)+'</b><br><small>'+t.tglMasuk+'</small></td><t
 '<td>'+(t.payStatus==='BELUM LUNAS'?'<button class="btn w" data-lunas="'+t.id+'">💰</button> ':'')+'<button class="btn" data-rp="'+t.id+'">🖨️</button> <button class="btn" data-wa="'+t.id+'">📲</button> <button class="btn d" data-rm="'+t.id+'">🗑️</button></td></tr>'}).join('')}
 function find(id){return S.tx.filter(function(t){return t.id===id})[0]}
 
-function loadSet(){var s=S.settings;$('sName').value=s.name;$('sPhone').value=s.phone;$('sAddr').value=s.addr;$('sPre').value=s.prefix;$('sDays').value=s.days;$('sCopy').value=s.copies;$('sMode').value=s.mode||'dialog';$('sFoot').value=s.foot;$('paper').value=s.paper||'58';
+function loadSet(){var s=S.settings;$('sName').value=s.name;$('sPhone').value=s.phone;$('sAddr').value=s.addr;$('sPre').value=s.prefix;$('sDays').value=s.days;$('sCopy').value=s.copies;$('sMode').value=s.mode||'dialog';$('sVcf').value=s.vcf==null?'CS - ':s.vcf;$('sFoot').value=s.foot;$('paper').value=s.paper||'58';
 $('svList').innerHTML='';S.services.forEach(function(x){svRow(x.name,x.price)})}
 function svRow(n,p){var d=document.createElement('div');d.className='row sv';d.innerHTML='<input class="sn" placeholder="Nama paket" value="'+esc(n)+'"><input class="sp" type="number" value="'+(p||0)+'"><button class="btn d">Hapus</button>';
 d.querySelector('button').onclick=function(){d.remove()};$('svList').appendChild(d)}
@@ -251,12 +251,21 @@ var m2='Halo Kak *'+t.custName+'*, info nota *'+t.noNota+'* ('+t.workStatus+'):\
 window.open('https://wa.me/'+n+'?text='+encodeURIComponent(m2),'_blank')}
 else if(d.rm&&confirm('Hapus nota ini?')){S.tx=S.tx.filter(function(x){return x.id!==id});save();hist();$('noNota').value=nota()}});
 $('addSv').onclick=function(){svRow('',35000)};
-$('saveSet').onclick=function(){S.settings={name:$('sName').value.trim()||'CLEAN KICKS',phone:$('sPhone').value.trim(),addr:$('sAddr').value.trim(),prefix:$('sPre').value.trim().toUpperCase()||'SC',days:parseInt($('sDays').value,10)||3,copies:$('sCopy').value,mode:$('sMode').value,foot:$('sFoot').value.trim(),paper:$('paper').value};
+$('saveSet').onclick=function(){S.settings={name:$('sName').value.trim()||'CLEAN KICKS',phone:$('sPhone').value.trim(),addr:$('sAddr').value.trim(),prefix:$('sPre').value.trim().toUpperCase()||'SC',days:parseInt($('sDays').value,10)||3,copies:$('sCopy').value,mode:$('sMode').value,vcf:$('sVcf').value,foot:$('sFoot').value.trim(),paper:$('paper').value};
 var u=[];document.querySelectorAll('#pos .sv').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n)u.push({name:n,price:Number(r.querySelector('.sp').value)||0})});
 if(u.length)S.services=u;save();reset();alert('Pengaturan tersimpan')};
 $('exp').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='backup-nota-'+today()+'.json';a.click()};
 $('imp').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.tx||!o.settings)throw 0;S=o;save();loadSet();reset();hist();alert('Data dipulihkan')}catch(e){alert('File backup tidak valid')}};r.readAsText(f)};
 
+$('bPick').onclick=async function(){
+if(!('contacts' in navigator&&'ContactsManager' in window)){alert('Fitur ini hanya tersedia di Chrome Android.');return}
+try{var c=await navigator.contacts.select(['name','tel'],{multiple:false});
+if(c.length){if(c[0].name&&c[0].name[0])$('cName').value=c[0].name[0];if(c[0].tel&&c[0].tel[0])$('cWa').value=c[0].tel[0].replace(/[\s-]/g,'');draw()}}catch(e){}};
+$('bVcf').onclick=function(){var n=$('cName').value.trim(),w=$('cWa').value.trim();
+if(!n||!w){alert('Isi nama dan No. WA dulu');return}
+var p=S.settings.vcf==null?'CS - ':S.settings.vcf,l=p+n,
+v='BEGIN:VCARD\nVERSION:3.0\nFN:'+l+'\nTEL;TYPE=CELL:'+w+'\nEND:VCARD',a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([v],{type:'text/vcard'}));a.download=l.replace(/[^a-zA-Z0-9]/g,'_')+'.vcf';a.click()};
 loadSet();reset();hist();
 })();
 //]]>
