@@ -198,9 +198,40 @@ for(var k=0;k<(st.foot||'').length;k+=W)o.push(ct(st.foot.slice(k,k+W)));
 if(String(st.copies)==='2'){o.push('',ln('='),ct('ARSIP TOKO'),lr(t.noNota,t.payStatus),lr('Est:',t.tglSelesai),t.custName+' '+(t.custWa||''));
 t.items.forEach(function(it,i){o.push((i+1)+'. '+it.brand+' - '+it.service)});o.push(lr('Total:',rp(t.total)),'QC: [ ]Cuci [ ]Kering [ ]Pack')}
 o.push('','','');return o.join('\n')}
+// RawBT: gunakan tautan terpisah agar halaman PWA tetap hidup setelah
+// aplikasi RawBT dibuka. Kunci singkat mencegah ketukan ganda, lalu dilepas
+// saat pengguna kembali ke PWA atau setelah jeda pengaman.
+var rawBtPrintPending=false,rawBtUnlockTimer=null;
+function unlockRawBtPrint(){
+rawBtPrintPending=false;
+if(rawBtUnlockTimer){clearTimeout(rawBtUnlockTimer);rawBtUnlockTimer=null}
+}
+document.addEventListener('visibilitychange',function(){
+if(!document.hidden)unlockRawBtPrint();
+});
+window.addEventListener('pageshow',unlockRawBtPrint);
+
 function printTx(t){
-if(S.settings.mode==='rawbt'){try{location.href='rawbt:base64,'+btoa(unescape(encodeURIComponent(textReceipt(t))))}catch(e){alert('Gagal kirim ke RawBT')}}
-else printHTML(receipt(t))}
+if(S.settings.mode==='rawbt'){
+if(rawBtPrintPending)return;
+try{
+var payload=btoa(unescape(encodeURIComponent(textReceipt(t))));
+var link=document.createElement('a');
+link.href='rawbt:base64,'+payload;
+link.target='_blank';
+link.rel='noopener';
+link.style.display='none';
+document.body.appendChild(link);
+rawBtPrintPending=true;
+link.click();
+setTimeout(function(){if(link.parentNode)link.parentNode.removeChild(link)},1000);
+// Fallback untuk perangkat yang tidak mengirim visibilitychange saat kembali.
+rawBtUnlockTimer=setTimeout(unlockRawBtPrint,4000);
+}catch(e){
+unlockRawBtPrint();
+alert('Gagal mengirim struk ke RawBT. Pastikan RawBT sudah terpasang dan printer terhubung.');
+}
+}else printHTML(receipt(t))}
 function reset(){$('noNota').value=nota();$('tglMasuk').value=today();estim();$('cName').value='';$('cWa').value='';$('diskon').value=0;$('uang').value=0;items=[];setPay('LUNAS');addShoe()}
 function setPay(p){pay=p;$('pL').className='po'+(p==='LUNAS'?' on':'');$('pB').className='po'+(p==='LUNAS'?'':' on');calc()}
 function simpan(print){var t=cur();if(!t.custName){alert('Isi nama pelanggan');return}

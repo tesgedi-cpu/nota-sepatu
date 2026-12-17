@@ -31,7 +31,7 @@
 
 ## F. Update aplikasi
 - Ubah isi `index.html` di GitHub lalu commit. Aplikasi ikut terbarui otomatis saat dibuka dengan internet.
-- Jika mengubah cache, naikkan `nota-sepatu-v1` menjadi `v2` di `sw.js`.
+- Jika mengubah cache, naikkan versi nama cache (saat ini `nota-sepatu-v4`) di `sw.js`.
 
 ## G. Data
 - Data tersimpan di HP (per perangkat). Rutin pakai **Riwayat -> Backup (JSON)**.
