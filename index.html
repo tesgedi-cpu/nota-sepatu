@@ -90,7 +90,7 @@
 
 <div class="card" style="position:sticky;top:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
 <h3 style="margin:0">Pratinjau Struk</h3>
-<div style="display:flex;gap:6px"><button class="btn" id="bBle">🔌 Printer</button><select id="paper" style="width:auto"><option value="58">58mm</option><option value="80">80mm</option></select></div></div>
+<select id="paper" style="width:auto"><option value="58">58mm</option><option value="80">80mm</option></select></div>
 <div class="rw"><div id="rc"></div></div></div>
 </div></div>
 
@@ -111,7 +111,7 @@
 <div class="row"><div><label>Nama Toko</label><input id="sName"></div><div><label>WA/Telp Toko</label><input id="sPhone"></div></div>
 <div style="margin-bottom:8px"><label>Alamat</label><input id="sAddr"></div>
 <div class="row"><div><label>Awalan Nota</label><input id="sPre" maxlength="6"></div><div><label>Estimasi (hari)</label><input type="number" id="sDays" min="1"></div>
-<div><label>Cetak</label><select id="sCopy"><option value="2">2 Rangkap</option><option value="1">1 Lembar</option></select></div><div><label>Metode Cetak</label><select id="sMode"><option value="dialog">Dialog Print</option><option value="rawbt">RawBT (Android)</option><option value="ble">Bluetooth Langsung (BLE)</option></select></div><div><label>Awalan Kontak (.vcf)</label><input id="sVcf" placeholder="CS - "></div></div>
+<div><label>Cetak</label><select id="sCopy"><option value="2">2 Rangkap</option><option value="1">1 Lembar</option></select></div><div><label>Metode Cetak</label><select id="sMode"><option value="dialog">Dialog Print</option><option value="rawbt">RawBT (Android)</option></select></div><div><label>Awalan Kontak (.vcf)</label><input id="sVcf" placeholder="CS - "></div></div>
 <div><label>Catatan Kaki</label><textarea id="sFoot" rows="2"></textarea></div>
 <h3 style="margin-top:14px">Paket Layanan</h3><div id="svList"></div>
 <button class="btn p" id="addSv">+ Paket</button> <button class="btn s" id="saveSet">💾 Simpan Pengaturan</button>
@@ -198,28 +198,7 @@ for(var k=0;k<(st.foot||'').length;k+=W)o.push(ct(st.foot.slice(k,k+W)));
 if(String(st.copies)==='2'){o.push('',ln('='),ct('ARSIP TOKO'),lr(t.noNota,t.payStatus),lr('Est:',t.tglSelesai),t.custName+' '+(t.custWa||''));
 t.items.forEach(function(it,i){o.push((i+1)+'. '+it.brand+' - '+it.service)});o.push(lr('Total:',rp(t.total)),'QC: [ ]Cuci [ ]Kering [ ]Pack')}
 o.push('','','');return o.join('\n')}
-var bleDev=null,bleChar=null,SV=['0000ffe0-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb','0000fff0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb'];
-async function bleConnect(){
-if(!navigator.bluetooth){alert('Bluetooth langsung hanya tersedia di Chrome Android. Pakai metode RawBT sebagai gantinya.');return false}
-if(bleChar&&bleDev&&bleDev.gatt.connected)return true;
-try{
-if(!bleDev){bleDev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SV});
-bleDev.addEventListener('gattserverdisconnected',function(){bleChar=null})}
-var srv=await bleDev.gatt.connect(),ss=await srv.getPrimaryServices();bleChar=null;
-for(var i=0;i<ss.length&&!bleChar;i++){var cs=await ss[i].getCharacteristics();
-for(var j=0;j<cs.length;j++){if(cs[j].properties.write||cs[j].properties.writeWithoutResponse){bleChar=cs[j];break}}}
-if(!bleChar){bleDev=null;alert('Printer ini tidak mendukung cetak BLE (kemungkinan Bluetooth klasik). Pakai metode RawBT.');return false}
-return true}catch(e){bleDev=null;bleChar=null;if(e&&e.name!=='NotFoundError')alert('Gagal terhubung ke printer: '+(e.message||e));return false}}
-async function bleSend(text){
-if(!(await bleConnect()))return;
-try{var enc=new TextEncoder(),a=enc.encode(text.replace(/[^\x00-\x7F]/g,'?')),
-b=new Uint8Array(a.length+2+4);b.set([0x1B,0x40],0);b.set(a,2);b.set([0x1D,0x56,0x42,0x00],a.length+2);
-var wr=bleChar.properties.writeWithoutResponse;
-for(var i=0;i<b.length;i+=20){var p=b.slice(i,i+20);if(wr)await bleChar.writeValueWithoutResponse(p);else await bleChar.writeValue(p);
-await new Promise(function(r){setTimeout(r,10)})}
-}catch(e){bleChar=null;alert('Gagal mengirim ke printer. Coba klik tombol Printer lalu cetak lagi.')}}
 function printTx(t){
-if(S.settings.mode==='ble'){bleSend(textReceipt(t));return}
 if(S.settings.mode==='rawbt'){try{location.href='rawbt:base64,'+btoa(unescape(encodeURIComponent(textReceipt(t))))}catch(e){alert('Gagal kirim ke RawBT')}}
 else printHTML(receipt(t))}
 function reset(){$('noNota').value=nota();$('tglMasuk').value=today();estim();$('cName').value='';$('cWa').value='';$('diskon').value=0;$('uang').value=0;items=[];setPay('LUNAS');addShoe()}
@@ -278,7 +257,6 @@ if(u.length)S.services=u;save();reset();alert('Pengaturan tersimpan')};
 $('exp').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='backup-nota-'+today()+'.json';a.click()};
 $('imp').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.tx||!o.settings)throw 0;S=o;save();loadSet();reset();hist();alert('Data dipulihkan')}catch(e){alert('File backup tidak valid')}};r.readAsText(f)};
 
-$('bBle').onclick=function(){bleSend('TES CETAK\nPrinter tersambung\n\n')};
 $('bPick').onclick=async function(){
 if(!('contacts' in navigator&&'ContactsManager' in window)){alert('Fitur ini hanya tersedia di Chrome Android.');return}
 try{var c=await navigator.contacts.select(['name','tel'],{multiple:false});
