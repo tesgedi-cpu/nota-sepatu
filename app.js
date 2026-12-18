@@ -1,0 +1,54 @@
+const $=id=>document.getElementById(id);
+const KEY='nota-sepatu-v2';
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{orders:[],expenses:[],settings:{}}}catch(e){return {orders:[],expenses:[],settings:{}}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function money(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0)}
+function today(){return new Date().toISOString().slice(0,10)}
+function id(){return 'NS'+Date.now().toString().slice(-8)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
+function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
+document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>go(b.dataset.goto));
+function total(o){return Math.max(0,o.qty*o.price-o.discount)}
+function paid(o){return Number(o.paid)||0}
+function render(){
+ const d=today(),tod=db.orders.filter(o=>o.date===d);
+ $('todayRevenue').textContent=money(tod.reduce((s,o)=>s+paid(o),0));$('todayCount').textContent=tod.length;
+ $('unpaid').textContent=money(db.orders.reduce((s,o)=>s+Math.max(0,total(o)-paid(o)),0));
+ const statuses=['Masuk','Diproses','Siap diambil','Selesai'];
+ $('statusSummary').innerHTML=statuses.map(s=>`<div class="status-item"><span>${s}</span><b>${db.orders.filter(o=>o.status===s).length}</b></div>`).join('');
+ $('recent').innerHTML=records(db.orders.slice().sort((a,b)=>b.created-a.created).slice(0,5));
+ $('orderList').innerHTML=records(db.orders.slice().sort((a,b)=>b.created-a.created).filter(o=>(o.name+' '+o.id).toLowerCase().includes(($('orderSearch').value||'').toLowerCase())));
+ const customers={};db.orders.forEach(o=>{let k=o.phone||o.name;customers[k]??={name:o.name,phone:o.phone,count:0,total:0};customers[k].count++;customers[k].total+=total(o)});
+ $('customerList').innerHTML=Object.values(customers).filter(c=>(c.name+' '+c.phone).toLowerCase().includes(($('customerSearch').value||'').toLowerCase())).map(c=>`<div class="record"><b>${esc(c.name)}</b><div class="muted">${esc(c.phone||'Tanpa nomor')} · ${c.count} transaksi · ${money(c.total)}</div></div>`).join('')||'<div class="empty">Belum ada pelanggan</div>';
+ let inc=db.orders.reduce((s,o)=>s+paid(o),0),exp=db.expenses.reduce((s,e)=>s+e.amount,0);
+ $('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(exp);$('netTotal').textContent=money(inc-exp);
+ $('expenseList').innerHTML=db.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<div class="record"><div class="record-top"><b>${esc(e.name)}</b><b>${money(e.amount)}</b></div><small>${e.date}</small></div>`).join('')||'<div class="empty">Belum ada pengeluaran</div>';
+ $('shopName').value=db.settings.name||'';$('shopAddress').value=db.settings.address||'';$('shopPhone').value=db.settings.phone||'';
+}
+function records(arr){return arr.map(o=>`<div class="record"><div class="record-top"><div><b>${esc(o.id)}</b><div>${esc(o.name)} · ${esc(o.service)}</div><small>${o.date} · ${o.qty} pasang</small></div><div style="text-align:right"><b>${money(total(o))}</b><br><span class="pill">${esc(o.status)}</span></div></div><small>Dibayar ${money(paid(o))} · Sisa ${money(Math.max(0,total(o)-paid(o)))}</small><div class="record-actions"><button onclick="editOrder('${o.id}')">Edit</button><button onclick="printOrder('${o.id}')">Cetak</button><button onclick="waOrder('${o.id}')">WhatsApp</button><button onclick="deleteOrder('${o.id}')">Hapus</button></div></div>`).join('')||'<div class="empty">Belum ada transaksi</div>'}
+$('newOrder').onclick=()=>{ $('orderForm').classList.remove('hidden');$('orderFormEl').reset();$('editId').value='';$('qty').value=1;$('price').value=25000;$('discount').value=0;$('paid').value=0;$('orderDate').value=today();$('formTitle').textContent='Buat nota';window.scrollTo(0,0)};
+$('cancelForm').onclick=()=>$('orderForm').classList.add('hidden');
+$('orderFormEl').onsubmit=e=>{e.preventDefault();let eid=$('editId').value;let o={id:eid||id(),name:$('custName').value.trim(),phone:$('custPhone').value.trim(),service:$('service').value.trim(),qty:+$('qty').value,price:+$('price').value,discount:+$('discount').value,paid:+$('paid').value,status:$('status').value,method:$('method').value,date:$('orderDate').value,notes:$('notes').value,created:Date.now()};if(eid){let i=db.orders.findIndex(x=>x.id===eid);if(i>=0)o.created=db.orders[i].created,db.orders[i]=o}else db.orders.push(o);$('orderForm').classList.add('hidden');save();toast('Nota tersimpan')};
+window.editOrder=key=>{let o=db.orders.find(x=>x.id===key);if(!o)return;$('newOrder').click();$('editId').value=o.id;$('formTitle').textContent='Edit '+o.id;for(let [k,v] of Object.entries({custName:o.name,custPhone:o.phone,service:o.service,qty:o.qty,price:o.price,discount:o.discount,paid:o.paid,status:o.status,method:o.method,orderDate:o.date,notes:o.notes}))$(k).value=v};
+window.deleteOrder=key=>{if(confirm('Hapus nota ini?')){db.orders=db.orders.filter(o=>o.id!==key);save()}};
+window.printOrder=key=>{let o=db.orders.find(x=>x.id===key);if(!o)return;let w=window.open('','_blank','width=380,height=650');if(!w){toast('Izinkan pop-up untuk mencetak');return}w.document.write(`<html><head><title>${o.id}</title><style>@page{size:58mm auto;margin:3mm}body{font:12px monospace;width:52mm}h2{text-align:center;font-size:16px}.line{border-top:1px dashed;margin:8px 0}.r{display:flex;justify-content:space-between}p{margin:5px 0}</style></head><body><h2>${esc(db.settings.name||'NOTA SEPATU')}</h2><center>${esc(db.settings.address||'')}</center><div class="line"></div><p>No: ${o.id}</p><p>Tanggal: ${o.date}</p><p>Pelanggan: ${esc(o.name)}</p><p>WA: ${esc(o.phone)}</p><div class="line"></div><p>${esc(o.service)} (${o.qty} pasang)</p><div class="r"><span>Subtotal</span><b>${money(o.qty*o.price)}</b></div><div class="r"><span>Diskon</span><b>${money(o.discount)}</b></div><div class="r"><b>Total</b><b>${money(total(o))}</b></div><div class="r"><span>Dibayar</span><b>${money(paid(o))}</b></div><div class="r"><span>Sisa</span><b>${money(Math.max(0,total(o)-paid(o)))}</b></div><p>Status: ${esc(o.status)}</p><p>Catatan: ${esc(o.notes||'-')}</p><div class="line"></div><center>Terima kasih</center><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()};
+window.waOrder=key=>{let o=db.orders.find(x=>x.id===key);if(!o?.phone){toast('Nomor WhatsApp belum diisi');return}let phone=o.phone.replace(/\D/g,'').replace(/^0/,'62');let msg=`Halo ${o.name}, informasi nota ${o.id}: layanan ${o.service}, total ${money(total(o))}, status ${o.status}. Terima kasih.`;window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank')};
+$('orderSearch').oninput=render;$('customerSearch').oninput=render;
+$('expenseForm').onsubmit=e=>{e.preventDefault();db.expenses.push({name:$('expenseName').value,amount:+$('expenseAmount').value,date:$('expenseDate').value});e.target.reset();$('expenseDate').value=today();save();toast('Pengeluaran tersimpan')};$('expenseDate').value=today();
+function report(){let a=$('fromDate').value,b=$('toDate').value;let rows=db.orders.filter(o=>(!a||o.date>=a)&&(!b||o.date<=b));$('reportResult').innerHTML=`<div class="total-line"><span>Jumlah nota</span><b>${rows.length}</b></div><div class="total-line"><span>Total tagihan</span><b>${money(rows.reduce((s,o)=>s+total(o),0))}</b></div><div class="total-line"><span>Total dibayar</span><b>${money(rows.reduce((s,o)=>s+paid(o),0))}</b></div><div class="total-line"><span>Sisa tagihan</span><b>${money(rows.reduce((s,o)=>s+Math.max(0,total(o)-paid(o)),0))}</b></div>`;return rows}
+$('filterReport').onclick=report;
+function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function csv(rows){let head=['No Nota','Tanggal','Pelanggan','WhatsApp','Layanan','Jumlah pasang','Harga','Diskon','Total','Dibayar','Sisa','Status','Metode'];let data=rows.map(o=>[o.id,o.date,o.name,o.phone,o.service,o.qty,o.price,o.discount,total(o),paid(o),Math.max(0,total(o)-paid(o)),o.status,o.method]);return '\ufeff'+[head,...data].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n')}
+$('exportCsv').onclick=()=>download('laporan-nota-sepatu.csv',csv(report()),'text/csv;charset=utf-8');
+$('exportExcel').onclick=()=>{let rows=report();if(!window.XLSX){let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js';s.onload=()=>makeXlsx(rows);s.onerror=()=>toast('Excel perlu internet. Gunakan ekspor CSV.');document.head.appendChild(s)}else makeXlsx(rows)};
+function makeXlsx(rows){let data=rows.map(o=>({'No Nota':o.id,'Tanggal':o.date,'Pelanggan':o.name,'WhatsApp':o.phone,'Layanan':o.service,'Jumlah pasang':o.qty,'Harga':o.price,'Diskon':o.discount,'Total':total(o),'Dibayar':paid(o),'Sisa':Math.max(0,total(o)-paid(o)),'Status':o.status,'Metode':o.method}));let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'Transaksi');XLSX.writeFile(wb,'laporan-nota-sepatu.xlsx')}
+$('saveSettings').onclick=()=>{db.settings={name:$('shopName').value,address:$('shopAddress').value,phone:$('shopPhone').value};save();toast('Pengaturan disimpan')};
+$('backup').onclick=()=>download('backup-nota-sepatu-'+today()+'.json',JSON.stringify(db,null,2),'application/json');
+$('restore').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.orders)||!Array.isArray(x.expenses))throw 0;if(confirm('Pulihkan backup? Data saat ini akan diganti.')){db=x;save();toast('Backup dipulihkan')}}catch(_){toast('File backup tidak valid')}};r.readAsText(f)};
+$('clearData').onclick=()=>{if(confirm('Yakin hapus SEMUA data? Tindakan ini tidak dapat dibatalkan.')){db={orders:[],expenses:[],settings:{}};save();toast('Data dihapus')}};
+$('fromDate').value=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);$('toDate').value=today();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
