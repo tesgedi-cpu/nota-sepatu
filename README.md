@@ -20,6 +20,12 @@ Aplikasi menggunakan kunci penyimpanan `posSepatuV1` yang sama agar data lokal p
 ## Printer RPP02N / RawBT
 Pilih Pengaturan → Metode Cetak → RawBT (Android), pasangkan printer Bluetooth RPP02N di pengaturan Android, lalu cetak. Integrasi mengirim teks melalui skema RawBT. Keberhasilan cetak berulang tetap harus diuji pada perangkat dan printer fisik karena bergantung pada versi RawBT, browser/PWA, dan koneksi Bluetooth. Dialog Print tetap tersedia sebagai alternatif.
 
+## Nota sebagai gambar (tanpa printer)
+Tombol **Simpan & Kirim Gambar** (Buat Nota) atau 🖼️ (Riwayat) membuat nota berformat PNG dan membuka menu Bagikan Android; pilih WhatsApp lalu kontak pelanggan. Jika browser tidak mendukung berbagi file, gambar diunduh dan chat WhatsApp pelanggan dibuka untuk dilampiri manual.
+
+## Cetak langsung via Bluetooth (tanpa RawBT)
+Pilih Pengaturan → Metode Cetak → **Bluetooth Langsung (Chrome Android)**, simpan, lalu tekan **Hubungkan & Tes Printer Bluetooth** dan pilih printer. Setelah itu tombol **Simpan & Cetak** mengirim struk langsung ke printer (ESC/POS teks). Catatan: memakai Web Bluetooth, jadi hanya jalan di Chrome Android/desktop dengan HTTPS, tidak di iOS, dan hanya untuk printer yang mendukung Bluetooth LE. Pilihan printer harus diulang setelah aplikasi ditutup. Jika printer tidak muncul atau gagal, pakai RawBT atau Dialog Print.
+
 ## APK
 ZIP ini adalah PWA, belum APK. Setelah hosting HTTPS aktif, gunakan PWABuilder untuk membungkus PWA menjadi APK/AAB Android 10 ke atas.
 
