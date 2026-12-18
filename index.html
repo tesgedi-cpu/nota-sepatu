@@ -2,57 +2,76 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#16845b"><meta name="description" content="Aplikasi Nota Sepatu">
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
-<title>Nota Sepatu 2.0</title>
+<meta name="theme-color" content="#087fbd"><meta name="description" content="Aplikasi Nota Sepatu">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<title>Nota Sepatu</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div><small>APLIKASI TOKO</small><h1>Nota Sepatu</h1></div><span class="brand">NS</span></header>
-<nav id="nav">
-<button class="active" data-page="home">Beranda</button><button data-page="orders">Transaksi</button><button data-page="customers">Pelanggan</button><button data-page="finance">Keuangan</button><button data-page="reports">Laporan</button><button data-page="settings">Pengaturan</button>
+<header class="top">
+ <div class="brand"><img src="icon-192.png"><div><b>Nota Sepatu</b><small>Kelola layanan dengan lebih mudah</small></div></div>
+ <button class="iconbtn" id="backupTop" title="Backup">↥</button>
+</header>
+<nav class="tabs">
+ <button class="tab active" data-page="home">Ringkasan</button>
+ <button class="tab" data-page="new">Buat Nota</button>
+ <button class="tab" data-page="history">Transaksi</button>
+ <button class="tab" data-page="customers">Pelanggan</button>
+ <button class="tab" data-page="finance">Keuangan</button>
+ <button class="tab" data-page="settings">Pengaturan</button>
 </nav>
 <main>
 <section id="home" class="page active">
-<h2>Ringkasan hari ini</h2><div class="stats">
-<div class="stat"><small>Omzet hari ini</small><b id="todayRevenue">Rp0</b></div>
-<div class="stat"><small>Jumlah nota</small><b id="todayCount">0</b></div>
-<div class="stat"><small>Belum lunas</small><b id="unpaid">Rp0</b></div>
-</div>
-<div class="panel"><h3>Status pengerjaan</h3><div id="statusSummary" class="status-grid"></div></div>
-<div class="actions"><button class="primary" data-goto="orders">＋ Buat transaksi</button><button data-goto="reports">Lihat laporan</button></div>
-<div class="panel"><h3>Transaksi terbaru</h3><div id="recent"></div></div>
+ <div class="welcome"><div><span class="eyebrow">DASHBOARD</span><h1>Ringkasan usaha</h1><p class="muted">Pantau aktivitas Nota Sepatu hari ini.</p></div><div class="today" id="today"></div></div>
+ <div class="stats">
+  <article class="stat"><span>Omzet hari ini</span><strong id="todayIncome">Rp0</strong></article>
+  <article class="stat"><span>Transaksi</span><strong id="todayCount">0</strong></article>
+  <article class="stat"><span>Total pelanggan</span><strong id="customerCount">0</strong></article>
+  <article class="stat"><span>Belum lunas</span><strong id="unpaid">Rp0</strong></article>
+ </div>
+ <div class="panel"><div class="panelhead"><div><h2>Transaksi terbaru</h2><p class="muted">Catatan transaksi terakhir</p></div><button class="btn light" data-go="history">Lihat semua</button></div><div id="recent"></div></div>
 </section>
-<section id="orders" class="page">
-<div class="section-head"><h2>Transaksi / Nota</h2><button class="primary" id="newOrder">＋ Nota baru</button></div>
-<div id="orderForm" class="panel hidden">
-<h3 id="formTitle">Buat nota</h3>
-<form id="orderFormEl">
-<input type="hidden" id="editId">
-<div class="form-grid">
-<label>Nama pelanggan<input id="custName" required placeholder="Nama pelanggan"></label>
-<label>No. WhatsApp<input id="custPhone" inputmode="tel" placeholder="08xxxxxxxxxx"></label>
-<label>Jenis layanan<input id="service" required placeholder="Contoh: Cuci sepatu"></label>
-<label>Jumlah pasang<input id="qty" type="number" min="1" value="1" required></label>
-<label>Harga per pasang (Rp)<input id="price" type="number" min="0" value="25000" required></label>
-<label>Diskon (Rp)<input id="discount" type="number" min="0" value="0"></label>
-<label>DP / dibayar (Rp)<input id="paid" type="number" min="0" value="0"></label>
-<label>Status<select id="status"><option>Masuk</option><option>Diproses</option><option>Siap diambil</option><option>Selesai</option></select></label>
-<label>Metode pembayaran<select id="method"><option>Tunai</option><option>QRIS</option><option>Transfer</option></select></label>
-<label>Tanggal masuk<input id="orderDate" type="date" required></label>
-</div>
-<label>Catatan<textarea id="notes" rows="2" placeholder="Catatan tambahan"></textarea></label>
-<div class="form-actions"><button type="button" id="cancelForm">Batal</button><button class="primary" type="submit">Simpan nota</button></div>
-</form></div>
-<div class="panel"><input id="orderSearch" placeholder="Cari nomor nota / pelanggan..."><div id="orderList"></div></div>
+<section id="new" class="page">
+ <div class="pagehead"><div><span class="eyebrow">TRANSAKSI BARU</span><h1>Buat nota</h1><p class="muted">Satu nota dapat berisi beberapa pasang sepatu.</p></div></div>
+ <div class="panel formgrid">
+  <div class="field"><label>Nama pelanggan *</label><input id="custName" placeholder="Nama pelanggan"></div>
+  <div class="field"><label>Nomor WhatsApp</label><input id="custPhone" inputmode="tel" placeholder="08xxxxxxxxxx"></div>
+  <div class="field"><label>Tanggal masuk</label><input id="txDate" type="date"></div>
+  <div class="field"><label>Target selesai</label><input id="dueDate" type="date"></div>
+  <div class="field full"><label>Catatan pelanggan</label><input id="txNote" placeholder="Catatan tambahan (opsional)"></div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><div><h2>Sepatu & layanan</h2><p class="muted">Pilih paket dan harga untuk setiap sepatu.</p></div><button class="btn primary" id="addShoe">＋ Tambah sepatu</button></div>
+  <div id="shoeRows"></div>
+  <div class="totalbar"><span>Total nota</span><strong id="grandTotal">Rp0</strong></div>
+ </div>
+ <div class="panel formgrid">
+  <div class="field"><label>Diskon (Rp)</label><input id="discount" type="number" min="0" value="0"></div>
+  <div class="field"><label>Uang dibayar (Rp)</label><input id="paid" type="number" min="0" value="0"></div>
+  <div class="field full"><label>Metode pembayaran</label><select id="payment"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Belum bayar</option></select></div>
+  <div class="field full"><div class="totalbar"><span>Sisa pembayaran</span><strong id="balance">Rp0</strong></div></div>
+  <div class="field full actions"><button class="btn primary" id="saveTx">Simpan transaksi</button><button class="btn light" id="clearForm">Kosongkan</button></div>
+ </div>
 </section>
-<section id="customers" class="page"><h2>Data pelanggan</h2><div class="panel"><input id="customerSearch" placeholder="Cari pelanggan..."><div id="customerList"></div></div></section>
-<section id="finance" class="page"><h2>Keuangan</h2><div class="stats"><div class="stat"><small>Total pemasukan tercatat</small><b id="incomeTotal">Rp0</b></div><div class="stat"><small>Pengeluaran</small><b id="expenseTotal">Rp0</b></div><div class="stat"><small>Selisih</small><b id="netTotal">Rp0</b></div></div>
-<div class="panel"><h3>Tambah pengeluaran</h3><form id="expenseForm" class="form-grid"><label>Keterangan<input id="expenseName" required placeholder="Contoh: sabun, listrik"></label><label>Jumlah (Rp)<input id="expenseAmount" type="number" min="1" required></label><label>Tanggal<input id="expenseDate" type="date" required></label><button class="primary">Simpan pengeluaran</button></form></div><div class="panel"><h3>Riwayat pengeluaran</h3><div id="expenseList"></div></div></section>
-<section id="reports" class="page"><h2>Laporan</h2><div class="panel"><div class="form-grid"><label>Dari tanggal<input type="date" id="fromDate"></label><label>Sampai tanggal<input type="date" id="toDate"></label></div><button class="primary" id="filterReport">Tampilkan laporan</button> <button id="exportExcel">Ekspor Excel</button><button id="exportCsv">Ekspor CSV</button><div id="reportResult"></div></div></section>
-<section id="settings" class="page"><h2>Pengaturan & cadangan</h2><div class="panel"><label>Nama toko<input id="shopName" placeholder="Nama toko Anda"></label><label>Alamat toko<input id="shopAddress" placeholder="Alamat toko"></label><label>Nomor WhatsApp toko<input id="shopPhone" placeholder="08xxxxxxxxxx"></label><button class="primary" id="saveSettings">Simpan pengaturan</button></div>
-<div class="panel"><h3>Backup data</h3><p>Cadangkan transaksi, pelanggan, pengeluaran, dan pengaturan ke file JSON.</p><button id="backup">Unduh backup</button> <label class="file-label">Pulihkan backup<input id="restore" type="file" accept="application/json"></label></div>
-<div class="panel"><h3>Printer nota 58mm</h3><p>Gunakan tombol cetak pada detail nota. Dari Android, pilih printer Bluetooth atau aplikasi RawBT jika tersedia.</p><p class="muted">Pastikan printer RPP02N sudah dipasangkan melalui pengaturan Bluetooth Android.</p></div>
-<div class="panel"><button class="danger" id="clearData">Hapus semua data aplikasi</button></div></section>
+<section id="history" class="page">
+ <div class="pagehead"><div><span class="eyebrow">ARSIP</span><h1>Transaksi</h1><p class="muted">Cari nota, cetak ulang, atau kirim WhatsApp.</p></div></div>
+ <div class="panel"><div class="toolbar"><input id="searchTx" placeholder="Cari nomor nota / pelanggan"><input id="fromDate" type="date"><input id="toDate" type="date"><button class="btn light" id="exportCsv">Ekspor CSV</button></div><div id="txList"></div></div>
+</section>
+<section id="customers" class="page">
+ <div class="pagehead"><div><span class="eyebrow">DATABASE</span><h1>Pelanggan</h1><p class="muted">Daftar pelanggan dari transaksi yang tersimpan.</p></div></div>
+ <div class="panel"><input id="searchCustomer" placeholder="Cari nama / nomor WhatsApp"><div id="customerList"></div></div>
+</section>
+<section id="finance" class="page">
+ <div class="pagehead"><div><span class="eyebrow">KEUANGAN</span><h1>Keuangan</h1><p class="muted">Rekap pemasukan, pengeluaran, dan saldo bersih.</p></div></div>
+ <div class="stats"><article class="stat"><span>Pemasukan diterima</span><strong id="allIncome">Rp0</strong></article><article class="stat"><span>Pengeluaran</span><strong id="allExpense">Rp0</strong></article><article class="stat"><span>Saldo bersih</span><strong id="net">Rp0</strong></article></div>
+ <div class="panel"><h2>Tambah pengeluaran</h2><div class="formgrid"><div class="field"><label>Keterangan</label><input id="expName" placeholder="Contoh: bahan pembersih"></div><div class="field"><label>Jumlah (Rp)</label><input id="expAmount" type="number" min="0"></div><div class="field"><label>Tanggal</label><input id="expDate" type="date"></div><div class="field actions"><button class="btn primary" id="addExpense">Simpan pengeluaran</button></div></div><div id="expenseList"></div></div>
+ <div class="panel"><div class="panelhead"><div><h2>Laporan periode</h2><p class="muted">Pilih rentang tanggal lalu ekspor.</p></div></div><div class="toolbar"><input id="reportFrom" type="date"><input id="reportTo" type="date"><button class="btn primary" id="exportXlsx">Ekspor Excel</button></div><div id="reportSummary" class="muted"></div></div>
+</section>
+<section id="settings" class="page">
+ <div class="pagehead"><div><span class="eyebrow">KONFIGURASI</span><h1>Pengaturan</h1><p class="muted">Atur identitas nota dan paket layanan pencucian.</p></div></div>
+ <div class="panel"><h2>Identitas usaha</h2><div class="formgrid"><div class="field"><label>Nama usaha</label><input id="shopName" placeholder="Nota Sepatu"></div><div class="field"><label>Nomor WhatsApp usaha</label><input id="shopPhone" placeholder="08xxxxxxxxxx"></div><div class="field full"><label>Alamat / keterangan</label><input id="shopAddress" placeholder="Alamat usaha"></div><div class="field actions"><button class="btn primary" id="saveProfile">Simpan identitas</button></div></div></div>
+ <div class="panel"><div class="panelhead"><div><h2>Paket layanan</h2><p class="muted">Tambah golongan pencucian dan atur harga.</p></div><button class="btn primary" id="addPackage">＋ Paket</button></div><div id="packageList"></div><p class="hint">Paket yang diubah di sini akan tersedia saat membuat nota. Harga masih dapat disesuaikan per sepatu.</p></div>
+ <div class="panel"><h2>Data & cadangan</h2><p class="muted">Simpan backup secara berkala agar data tidak hilang saat pindah perangkat.</p><div class="actions"><button class="btn light" id="backupBtn">Unduh backup JSON</button><label class="btn light filebtn">Pulihkan backup<input type="file" id="restoreFile" accept="application/json"></label><button class="btn light" id="printTest">Tes cetak</button></div></div>
+</section>
 </main>
 <div id="toast" role="status"></div>
 <script src="app.js"></script>

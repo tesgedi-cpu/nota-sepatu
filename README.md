@@ -1,20 +1,22 @@
-# Nota Sepatu 2.0
-
-Aplikasi web/PWA sederhana untuk toko laundry/perawatan sepatu.
+# Nota Sepatu – versi baru
+Aplikasi PWA offline-first sederhana untuk Android 10+ melalui browser yang mendukung PWA.
 
 ## Menjalankan
-- Buka `index.html` untuk uji coba di komputer.
-- Untuk pemasangan PWA di Android, unggah folder ini ke hosting HTTPS (misalnya GitHub Pages), lalu buka alamatnya di Chrome Android dan pilih **Tambahkan ke layar utama**.
-- APK Android dapat dibuat pada tahap berikutnya menggunakan pembungkus WebView/Capacitor.
+Unggah seluruh isi folder ini ke hosting HTTPS (misalnya GitHub Pages). Buka alamatnya di Chrome Android, lalu pilih menu **Tambahkan ke layar utama / Install app**.
 
-## Fitur awal
-- Dashboard, transaksi nota, pelanggan otomatis dari transaksi
-- DP, pelunasan, status pengerjaan, pencetakan nota 58mm melalui dialog cetak Android
-- Tombol WhatsApp dengan pesan terisi
-- Pencatatan pengeluaran dan laporan rentang tanggal
-- Ekspor CSV (offline) dan XLSX (memerlukan internet saat memuat SheetJS)
+## Fitur
+- Dashboard ringkasan, transaksi dan pelanggan
+- Satu nota dapat memuat beberapa sepatu, masing-masing dengan paket dan harga sendiri
+- Paket layanan dapat ditambah, diubah, dan dihapus
+- Catatan pembayaran, sisa tagihan, dan pengeluaran
+- Ekspor transaksi CSV yang dapat dibuka di Excel
 - Backup dan restore JSON
-- Penyimpanan lokal browser
+- Cetak melalui dialog cetak Android dan pesan WhatsApp dengan teks terisi
+- Penyimpanan lokal dan cache PWA
 
 ## Catatan penting
-Data disimpan di penyimpanan browser/perangkat yang digunakan. Hapus data browser atau uninstall aplikasi dapat menghapus data. Lakukan backup berkala. Versi ini belum menyinkronkan data antarperangkat dan belum mengirim WhatsApp otomatis. Pengiriman WhatsApp membuka aplikasi/halaman WhatsApp untuk dikirim oleh pengguna.
+- Data disimpan pada perangkat/browser yang digunakan. Lakukan backup berkala; data tidak otomatis tersinkron antarperangkat.
+- Ekspor saat ini berupa CSV kompatibel Excel, bukan file XLSX asli.
+- Tombol cetak membuka dialog cetak Android; koneksi Bluetooth langsung ke RPP02N/RawBT belum diimplementasikan atau diuji pada paket ini.
+- WhatsApp dibuka dengan pesan siap kirim; pengiriman otomatis memerlukan integrasi resmi WhatsApp Business Platform.
+- Paket ini adalah PWA, belum APK. APK dapat dibuat setelah PWA diuji dan URL hosting final ditentukan.
