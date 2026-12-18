@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8">
+<html lang="id">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0284c7">
+<meta name="theme-color" content="#087fbd">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -24,10 +26,8 @@
 #pos .muted{color:#64748b;font-size:12px}#pos .sectionTitle{font-size:21px;margin:6px 0 14px;font-weight:800}#pos .toolrow{display:flex;gap:8px;flex-wrap:wrap;align-items:end}#pos .toolrow>div{flex:1;min-width:145px}#pos .reportCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}#pos .reportCards>div{padding:14px;border:1px solid #e4eaf2;border-radius:12px;background:#f8fbff}#pos .reportCards small{display:block;color:#64748b}#pos .reportCards b{font-size:18px}
 @media(max-width:560px){body{padding:8px}#pos .card{padding:13px}#pos .tb{flex:1;padding:10px 7px;font-size:12px}#pos .sectionTitle{font-size:19px}}
 </style>
-<style>@page{size:'+w+' auto;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{width:'+w+';font:11px/1.35 "Courier New",monospace;color:#000;padding:2mm 2.5mm}.r-c{text-align:center}.r-b{font-weight:bold}.r-l{border-top:1px dashed #000;margin:5px 0}.r-r{display:flex;justify-content:space-between;gap:4px}.r-g{border:1px solid #000;text-align:center;font-weight:bold;padding:2px;margin:4px 0;font-size:10px}</style>
 </head><body>
 <!-- NOTA ONLINE CUCI SEPATU (Blogspot) - tempel di Laman > mode HTML -->
-
 
 <div id="pos">
 <div class="tabs">
@@ -170,10 +170,15 @@ function printHTML(html){
 var w=$('paper').value+'mm',f=document.createElement('iframe');
 f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
 var d=f.contentWindow.document;d.open();
-d.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Struk</title></head><body>'+html+'</body></html>');
+d.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Struk</title>'+
+'<style>@page{size:'+w+' auto;margin:0}*{box-sizing:border-box;margin:0;padding:0}'+
+'body{width:'+w+';font:11px/1.35 "Courier New",monospace;color:#000;padding:2mm 2.5mm}'+
+'.r-c{text-align:center}.r-b{font-weight:bold}.r-l{border-top:1px dashed #000;margin:5px 0}'+
+'.r-r{display:flex;justify-content:space-between;gap:4px}'+
+'.r-g{border:1px solid #000;text-align:center;font-weight:bold;padding:2px;margin:4px 0;font-size:10px}</style>'+
+'</head><body>'+html+'</body></html>');
 d.close();
 setTimeout(function(){f.contentWindow.focus();f.contentWindow.print();setTimeout(function(){document.body.removeChild(f)},2000)},300)}
-
 
 function textReceipt(t){
 var W=$('paper').value==='80'?48:32,st=S.settings;
@@ -202,7 +207,7 @@ function hist(){
 var td=today(),ym=td.slice(0,7),om=0,bl=0,sp=0;
 S.tx.forEach(function(t){if(t.payStatus==='LUNAS'&&(t.tglLunas===td||t.tglMasuk===td))om+=t.total;if(t.payStatus==='BELUM LUNAS')bl+=t.total;if(t.tglMasuk.indexOf(ym)===0)sp+=t.items.length});
 $('hOm').textContent=rp(om);$('hBl').textContent=rp(bl);$('hSp').textContent=sp+' Pasang';$('hTn').textContent=S.tx.length+' Nota';
-$('custList').innerHTML=S.tx.map(function(t){return '<option value="'+esc(t.custName)+'">'}).join('');
+var seen={};$('custList').innerHTML=S.tx.filter(function(t){var k=(t.custName||'').trim().toLowerCase();if(!k||seen[k])return false;seen[k]=1;return true}).map(function(t){return '<option value="'+esc(t.custName)+'">'}).join('');
 var q=$('fq').value.toLowerCase(),fp=$('fp').value,fw=$('fw').value;
 $('hb').innerHTML=S.tx.filter(function(t){var m=t.noNota.toLowerCase().indexOf(q)>-1||t.custName.toLowerCase().indexOf(q)>-1||t.items.some(function(i){return i.brand.toLowerCase().indexOf(q)>-1});
 return m&&(!fp||t.payStatus===fp)&&(!fw||t.workStatus===fw)}).map(function(t){
@@ -265,7 +270,9 @@ $('expenseRows').innerHTML=S.expenses.slice().reverse().map(function(e){return '
 function report(){var a=$('repFrom').value||'0000-01-01',b=$('repTo').value||'9999-12-31',tx=S.tx.filter(function(t){return t.tglMasuk>=a&&t.tglMasuk<=b}),ex=S.expenses.filter(function(e){return e.date>=a&&e.date<=b}),sales=0,paid=0,debt=0,expense=0;tx.forEach(function(t){sales+=Number(t.total)||0;if(t.payStatus==='LUNAS')paid+=Number(t.total)||0;else debt+=Number(t.total)||0});ex.forEach(function(e){expense+=Number(e.amount)||0});$('rSales').textContent=rp(sales);$('rPaid').textContent=rp(paid);$('rDebt').textContent=rp(debt);$('rExp').textContent=rp(expense);$('rNet').textContent=rp(paid-expense);return {tx:tx,ex:ex,sales:sales,paid:paid,debt:debt,expense:expense}}
 $('addExpense').onclick=function(){var n=$('expName').value.trim(),v=Number($('expAmount').value)||0;if(!n||v<=0){alert('Isi keterangan dan jumlah pengeluaran.');return}S.expenses.push({id:String(Date.now()),name:n,amount:v,date:$('expDate').value||fdate()});save();$('expName').value='';$('expAmount').value='';fin()};
 $('expenseRows').addEventListener('click',function(e){var id=e.target.dataset.expdel;if(!id)return;if(confirm('Hapus pengeluaran ini?')){S.expenses=S.expenses.filter(function(x){return x.id!==id});save();fin()}});
-$('customerSearch').oninput=fin;$('runReport').onclick=report;$('repFrom').value=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);$('repTo').value=fdate();$('expDate').value=fdate();
+$('customerSearch').oninput=fin;$('runReport').onclick=report;
+var _n=new Date();$('repFrom').value=_n.getFullYear()+'-'+String(_n.getMonth()+1).padStart(2,'0')+'-01';
+$('repTo').value=fdate();$('expDate').value=fdate();
 $('exportExcel').onclick=function(){var r=report(),rows=[['LAPORAN NOTA SEPATU'],['Periode',$('repFrom').value,$('repTo').value],[],['RINGKASAN'],['Omzet Nota',r.sales],['Pemasukan Diterima',r.paid],['Piutang',r.debt],['Pengeluaran',r.expense],['Saldo Bersih',r.paid-r.expense],[],['TRANSAKSI'],['No Nota','Tanggal','Pelanggan','WhatsApp','Rincian Sepatu','Total','Status Bayar','Metode','Status Cucian']];r.tx.forEach(function(t){rows.push([t.noNota,t.tglMasuk,t.custName,t.custWa,(t.items||[]).map(function(i){return i.brand+' - '+i.service}).join('; '),t.total,t.payStatus,t.metode,t.workStatus])});var exRows=[['Tanggal','Keterangan','Jumlah']];r.ex.forEach(function(e){exRows.push([e.date,e.name,e.amount])});var name='laporan-nota-sepatu-'+$('repFrom').value+'-'+$('repTo').value;if(window.XLSX){var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Transaksi');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(exRows),'Pengeluaran');XLSX.writeFile(wb,name+'.xlsx');}else{var all=rows.concat([[],['PENGELUARAN']],exRows),csv='\ufeff'+all.map(function(row){return row.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n'),blob=new Blob([csv],{type:'application/vnd.ms-excel;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.xls';a.click();URL.revokeObjectURL(a.href);alert('Pustaka Excel belum tersedia. File Excel-kompatibel .xls diunduh sebagai alternatif.')}};
 // Keep finance/customer summaries refreshed when opening their tabs.
 document.querySelectorAll('#pos .tb').forEach(function(b){var old=b.onclick;b.onclick=function(){if(old)old();if(b.dataset.t==='t4'||b.dataset.t==='t5')fin()}});
