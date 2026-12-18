@@ -68,6 +68,7 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button class="btn s" id="bPrint" style="flex:1">🖨️ Simpan & Cetak</button>
 <button class="btn p" id="bSave">💾 Simpan</button>
+<button class="btn s" id="bImg" style="flex:1">🖼️ Simpan & Kirim Gambar</button>
 <button class="btn" id="bWa">📲 WA</button>
 <button class="btn" id="bReset">🔄 Reset</button>
 </div></div>
@@ -100,7 +101,8 @@
 <div class="row"><div><label>Nama Toko</label><input id="sName"></div><div><label>WA/Telp Toko</label><input id="sPhone"></div></div>
 <div style="margin-bottom:8px"><label>Alamat</label><input id="sAddr"></div>
 <div class="row"><div><label>Awalan Nota</label><input id="sPre" maxlength="6"></div><div><label>Estimasi (hari)</label><input type="number" id="sDays" min="1"></div>
-<div><label>Cetak</label><select id="sCopy"><option value="2">2 Rangkap</option><option value="1">1 Lembar</option></select></div><div><label>Metode Cetak</label><select id="sMode"><option value="dialog">Dialog Print</option><option value="rawbt">RawBT (Android)</option></select></div><div><label>Awalan Kontak (.vcf)</label><input id="sVcf" placeholder="CS - "></div></div>
+<div><label>Cetak</label><select id="sCopy"><option value="2">2 Rangkap</option><option value="1">1 Lembar</option></select></div><div><label>Metode Cetak</label><select id="sMode"><option value="dialog">Dialog Print</option><option value="bt">Bluetooth Langsung (Chrome Android)</option><option value="rawbt">RawBT (Android)</option></select></div><div><label>Awalan Kontak (.vcf)</label><input id="sVcf" placeholder="CS - "></div></div>
+<div style="margin:0 0 10px"><button class="btn" id="bBtTest">🔌 Hubungkan & Tes Printer Bluetooth</button> <span class="muted">Pilih "Bluetooth Langsung", simpan pengaturan, lalu tekan tombol ini sekali untuk memilih printer.</span></div>
 <div><label>Catatan Kaki</label><textarea id="sFoot" rows="2"></textarea></div>
 <h3 style="margin-top:14px">Paket Layanan</h3><div id="svList"></div>
 <button class="btn p" id="addSv">+ Paket</button> <button class="btn s" id="saveSet">💾 Simpan Pengaturan</button>
@@ -125,6 +127,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function wa(p){var s=(p||'').replace(/\D/g,'');return s.charAt(0)==='0'?'62'+s.slice(1):s}
 
 function nota(){var n=new Date(),ym=n.getFullYear()+String(n.getMonth()+1).padStart(2,'0'),pf=S.settings.prefix.toUpperCase()+'-'+ym+'-',m=0;
+if(S.seq&&S.seq[pf]>m)m=S.seq[pf];
 S.tx.forEach(function(t){if(t.noNota.indexOf(pf)===0){var x=parseInt(t.noNota.slice(pf.length),10);if(x>m)m=x}});
 return pf+String(m+1).padStart(3,'0')}
 function estim(){var v=$('tglMasuk').value;if(!v)return;var d=new Date(v+'T00:00:00');d.setDate(d.getDate()+(parseInt(S.settings.days,10)||3));
@@ -194,14 +197,44 @@ for(var k=0;k<(st.foot||'').length;k+=W)o.push(ct(st.foot.slice(k,k+W)));
 if(String(st.copies)==='2'){o.push('',ln('='),ct('ARSIP TOKO'),lr(t.noNota,t.payStatus),lr('Est:',t.tglSelesai),t.custName+' '+(t.custWa||''));
 t.items.forEach(function(it,i){o.push((i+1)+'. '+it.brand+' - '+it.service)});o.push(lr('Total:',rp(t.total)),'QC: [ ]Cuci [ ]Kering [ ]Pack')}
 o.push('','','');return o.join('\n')}
+/* Cetak langsung ke printer thermal via Web Bluetooth (BLE) + ESC/POS, tanpa aplikasi tambahan */
+var btDev=null,btChar=null;
+var BT_SVC=['000018f0-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455'];
+function btConnect(){
+if(!navigator.bluetooth)return Promise.reject({name:'NOBT'});
+if(btChar&&btDev&&btDev.gatt.connected)return Promise.resolve(btChar);
+var p=btDev?Promise.resolve(btDev):navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BT_SVC}).then(function(d){btDev=d;d.addEventListener('gattserverdisconnected',function(){btChar=null});return d});
+return p.then(function(d){return d.gatt.connect()}).then(function(srv){return srv.getPrimaryServices()}).then(function(svcs){
+var i=0;function next(){if(i>=svcs.length)return Promise.reject({name:'NOCHAR'});var s=svcs[i++];
+return s.getCharacteristics().then(function(cs){for(var k=0;k<cs.length;k++){var pr=cs[k].properties;if(pr.write||pr.writeWithoutResponse){btChar=cs[k];return btChar}}return next()})}
+return next()})}
+function btBytes(txt){
+var a=String(txt).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x0A\x20-\x7E]/g,'?'),o=[0x1B,0x40],i;
+for(i=0;i<a.length;i++)o.push(a.charCodeAt(i));
+o.push(0x0A,0x0A,0x0A);return new Uint8Array(o)}
+function btSend(c,bytes){
+var n=20,i=0,nr=!!c.properties.writeWithoutResponse;
+function step(){if(i>=bytes.length)return Promise.resolve();var ch=bytes.slice(i,i+n);i+=n;
+var w=nr?c.writeValueWithoutResponse(ch):c.writeValue(ch);
+return w.then(function(){return new Promise(function(r){setTimeout(r,20)})}).then(step)}
+return step()}
+function btPrint(txt){
+return btConnect().then(function(c){return btSend(c,btBytes(txt))}).catch(function(e){
+btChar=null;var n=e&&e.name;
+if(n==='NotFoundError'||n==='AbortError')return;
+if(n!=='NOBT'&&n!=='NOCHAR')btDev=null;
+alert(n==='NOBT'?'Browser ini tidak mendukung Bluetooth langsung. Gunakan Chrome di Android (bukan iPhone/iOS), atau ganti Metode Cetak ke Dialog Print/RawBT.':n==='NOCHAR'?'Printer terhubung tetapi tidak ditemukan jalur cetaknya. Gunakan RawBT atau Dialog Print.':'Gagal mencetak ke printer Bluetooth. Pastikan printer menyala, dekat, dan tidak sedang terhubung ke aplikasi lain, lalu coba lagi.')})}
 function printTx(t){
+if(S.settings.mode==='bt'){btPrint(textReceipt(t));return}
 if(S.settings.mode==='rawbt'){try{var a=document.createElement('a');a.href='rawbt:base64,'+btoa(unescape(encodeURIComponent(textReceipt(t)+'\n\n')));a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}catch(e){alert('Gagal mengirim ke RawBT. Pastikan RawBT terpasang dan printer terhubung.')}}
 else printHTML(receipt(t))}
 function reset(){$('noNota').value=nota();$('tglMasuk').value=today();estim();$('cName').value='';$('cWa').value='';$('diskon').value=0;$('uang').value=0;items=[];setPay('LUNAS');addShoe()}
 function setPay(p){pay=p;$('pL').className='po'+(p==='LUNAS'?' on':'');$('pB').className='po'+(p==='LUNAS'?'':' on');calc()}
 function simpan(print){var t=cur();if(!t.custName){alert('Isi nama pelanggan');return}
 t.id=String(Date.now());t.tglLunas=pay==='LUNAS'?today():'';t.workStatus='Proses Cuci';
-S.tx.unshift(t);save();if(print)printTx(t);else alert('Nota '+t.noNota+' tersimpan');reset();hist()}
+var cut=t.noNota.lastIndexOf('-')+1,pfx=t.noNota.slice(0,cut),num=parseInt(t.noNota.slice(cut),10)||0;
+S.seq=S.seq||{};if(num>(S.seq[pfx]||0))S.seq[pfx]=num;
+S.tx.unshift(t);save();if(print===true)printTx(t);else if(print==='img')shareImg(t);else alert('Nota '+t.noNota+' tersimpan');reset();hist()}
 
 function hist(){
 var td=today(),ym=td.slice(0,7),om=0,bl=0,sp=0;
@@ -214,7 +247,7 @@ return m&&(!fp||t.payStatus===fp)&&(!fw||t.workStatus===fw)}).map(function(t){
 return '<tr><td><b>'+esc(t.noNota)+'</b><br><small>'+t.tglMasuk+'</small></td><td><b>'+esc(t.custName)+'</b><br><small>'+esc(t.custWa||'-')+'</small></td><td>'+t.items.map(function(i){return '• '+esc(i.brand)+' ('+esc(i.service)+')'}).join('<br>')+'</td>'+
 '<td><b>'+rp(t.total)+'</b><br><span class="bd '+(t.payStatus==='LUNAS'?'bl':'bb')+'">'+t.payStatus+'</span></td>'+
 '<td><select data-ws="'+t.id+'" style="width:auto">'+['Proses Cuci','Siap Diambil','Sudah Diambil'].map(function(o){return '<option'+(t.workStatus===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></td>'+
-'<td>'+(t.payStatus==='BELUM LUNAS'?'<button class="btn w" data-lunas="'+t.id+'">💰</button> ':'')+'<button class="btn" data-rp="'+t.id+'">🖨️</button> <button class="btn" data-wa="'+t.id+'">📲</button> <button class="btn d" data-rm="'+t.id+'">🗑️</button></td></tr>'}).join('');if(typeof fin==='function')fin()}
+'<td>'+(t.payStatus==='BELUM LUNAS'?'<button class="btn w" data-lunas="'+t.id+'">💰</button> ':'')+'<button class="btn" data-img="'+t.id+'">🖼️</button> <button class="btn" data-rp="'+t.id+'">🖨️</button><button class="btn" data-wa="'+t.id+'">📲</button> <button class="btn d" data-rm="'+t.id+'">🗑️</button></td></tr>'}).join('');if(typeof fin==='function')fin()}
 function find(id){return S.tx.filter(function(t){return t.id===id})[0]}
 
 function loadSet(){var s=S.settings;$('sName').value=s.name;$('sPhone').value=s.phone;$('sAddr').value=s.addr;$('sPre').value=s.prefix;$('sDays').value=s.days;$('sCopy').value=s.copies;$('sMode').value=s.mode||'dialog';$('sVcf').value=s.vcf==null?'CS - ':s.vcf;$('sFoot').value=s.foot;$('paper').value=s.paper||'58';
@@ -225,7 +258,7 @@ d.querySelector('button').onclick=function(){d.remove()};$('svList').appendChild
 document.querySelectorAll('#pos .tb').forEach(function(b){b.onclick=function(){
 document.querySelectorAll('#pos .tb,#pos .tc').forEach(function(e){e.classList.remove('on')});b.classList.add('on');$(b.dataset.t).classList.add('on');if(b.dataset.t==='t2')hist()}});
 $('addShoe').onclick=addShoe;$('pL').onclick=function(){setPay('LUNAS')};$('pB').onclick=function(){setPay('BELUM LUNAS')};
-$('bPrint').onclick=function(){simpan(true)};$('bSave').onclick=function(){simpan(false)};$('bReset').onclick=reset;
+$('bPrint').onclick=function(){simpan(true)};$('bSave').onclick=function(){simpan(false)};$('bImg').onclick=function(){simpan('img')};$('bReset').onclick=reset;
 $('bWa').onclick=function(){var t=cur(),n=wa(t.custWa);if(!n){alert('Isi No. WA');return}
 var m='*NOTA '+S.settings.name+'*\nNo: '+t.noNota+'\nPelanggan: '+t.custName+'\nEst. Selesai: '+t.tglSelesai+'\n\n'+t.items.map(function(i,x){return (x+1)+'. '+i.brand+' ('+i.service+') - '+rp(i.price)}).join('\n')+'\n\n*Total: '+rp(t.total)+'* ('+t.payStatus+')';
 window.open('https://wa.me/'+n+'?text='+encodeURIComponent(m),'_blank')};
@@ -239,8 +272,9 @@ $('shoes').addEventListener('change',function(e){var i=e.target.dataset.i;if(i==
 $('shoes').addEventListener('click',function(e){var d=e.target.dataset.del;if(d!=null){items.splice(+d,1);renderShoes()}});
 ['fq','fp','fw'].forEach(function(i){$(i).oninput=hist;$(i).onchange=hist});
 $('hb').addEventListener('change',function(e){var id=e.target.dataset.ws;if(!id)return;find(id).workStatus=e.target.value;save();hist()});
-$('hb').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset,id=d.lunas||d.rp||d.wa||d.rm,t=find(id);if(!t)return;
+$('hb').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset,id=d.lunas||d.rp||d.wa||d.rm||d.img,t=find(id);if(!t)return;
 if(d.lunas){var m=prompt('Metode pelunasan (Tunai/QRIS/Transfer):','Tunai');if(!m)return;t.payStatus='LUNAS';t.metode=m;t.tglLunas=today();t.workStatus='Sudah Diambil';save();hist()}
+else if(d.img){shareImg(t)}
 else if(d.rp){printTx(t)}
 else if(d.wa){var n=wa(t.custWa);if(!n){alert('Nomor WA kosong');return}
 var m2='Halo Kak *'+t.custName+'*, info nota *'+t.noNota+'* ('+t.workStatus+'):\n'+t.items.map(function(i,x){return (x+1)+'. '+i.brand+' ('+i.service+')'}).join('\n')+'\n\n'+(t.payStatus==='BELUM LUNAS'?'Tagihan saat pengambilan: *'+rp(t.total)+'*':'Status: *LUNAS*')+'\nTerima kasih - *'+S.settings.name+'*';
@@ -251,8 +285,11 @@ $('saveSet').onclick=function(){S.settings={name:$('sName').value.trim()||'CLEAN
 var u=[];document.querySelectorAll('#pos .sv').forEach(function(r){var n=r.querySelector('.sn').value.trim();if(n)u.push({name:n,price:Number(r.querySelector('.sp').value)||0})});
 if(u.length)S.services=u;save();reset();alert('Pengaturan tersimpan')};
 $('exp').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='backup-nota-'+today()+'.json';a.click()};
-$('imp').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.tx||!o.settings)throw 0;S=o;S.expenses=S.expenses||[];S.tx=S.tx||[];save();loadSet();reset();hist();alert('Data dipulihkan')}catch(e){alert('File backup tidak valid')}};r.readAsText(f)};
+$('imp').onchange=function(){var inp=this,f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.tx||!o.settings)throw 0;
+if(!confirm('Restore akan MENGGANTI semua data saat ini ('+S.tx.length+' nota) dengan isi backup ('+o.tx.length+' nota). Lanjutkan?')){inp.value='';return}
+S=o;S.expenses=S.expenses||[];S.tx=S.tx||[];S.services=S.services&&S.services.length?S.services:D.services;save();loadSet();reset();hist();alert('Data dipulihkan')}catch(e){alert('File backup tidak valid')}inp.value=''};r.readAsText(f)};
 
+$('bBtTest').onclick=function(){btPrint(['TES PRINTER','Nota Sepatu',new Array(33).join('-'),'Cetak langsung via','Bluetooth berhasil.'].join('\n'))};
 $('bPick').onclick=async function(){
 if(!('contacts' in navigator&&'ContactsManager' in window)){alert('Fitur ini hanya tersedia di Chrome Android.');return}
 try{var c=await navigator.contacts.select(['name','tel'],{multiple:false});
